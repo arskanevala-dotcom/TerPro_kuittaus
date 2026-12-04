@@ -44,6 +44,19 @@
   .yht { display: flex; justify-content: space-between; font-weight: 700; margin-top: 10px; }
   .piilo { display: none; }
   footer { text-align: center; color: var(--heikko); font-size: 13px; padding: 8px 16px 28px; }
+  /* Jatkuva skannaus: kamera pysyy auki, tarrat luetaan peräkkäin */
+  button.kamera { background: var(--sini); }
+  #skanneri { position: sticky; top: 0; z-index: 5; background: #000; border-radius: 12px; overflow: hidden; margin-bottom: 14px; }
+  #skanneri video { display: block; width: 100%; height: 42vh; object-fit: cover; }
+  #skanneri .tahtain { position: absolute; left: 50%; top: 21vh; width: 58vw; max-width: 300px; aspect-ratio: 1;
+    transform: translate(-50%, -50%); border: 3px solid rgba(255,255,255,.85); border-radius: 14px; pointer-events: none; }
+  #skanneri.osui .tahtain { border-color: #22C55E; }
+  #skanneri.huti .tahtain { border-color: #EF4444; }
+  #skanTila { color: #fff; background: rgba(0,0,0,.72); padding: 10px 12px; font-weight: 600; min-height: 46px; }
+  #skanTila.ok { background: var(--ok); }
+  #skanTila.virhe { background: var(--virhe); }
+  #skanTila.varo { background: #B45309; }
+  #skanneri button { margin: 0; border-radius: 0; font-size: 16px; padding: 12px; background: #374151; }
 </style>
 </head>
 <body>
@@ -53,6 +66,13 @@
 </header>
 
 <main>
+  <!-- Jatkuva skannaus: kamera auki koko lastauksen ajan -->
+  <section id="skanneri" class="piilo">
+    <video id="video" playsinline muted></video>
+    <div class="tahtain"></div>
+    <div id="skanTila">Osoita tarran QR-koodia… <span class="en" style="color:#cbd5e1">Point at the QR code</span></div>
+    <button id="btnSuljeKamera">Sulje kamera / Close camera</button>
+  </section>
   <div id="viesti" class="ilmoitus piilo"></div>
   <div id="lataa" class="kortti">Haetaan… <span class="en">Loading…</span></div>
 
@@ -61,6 +81,8 @@
     <h1>Skannaa nipputarra tai kappalelappu</h1>
     <div>Avaa puhelimen kamera ja osoita nipun tarran tai yksittäisen kappaleen lapun QR-koodia. Jokainen skannattu nippu ja kappale lisätään kuormaasi.</div>
     <div class="en">Scan the QR code on each bundle label or single piece label with the phone camera.</div>
+    <button class="kamera btnKamera">📷 Avaa kamera ja skannaa / Scan</button>
+    <div class="en" style="margin-top:8px">Kamera pysyy auki: skannaa tarrat peräkkäin, jokainen lisätään kuormaan piippauksella.</div>
   </div>
 
   <!-- Lastatun nipun tarra skannattu uudelleen (esim. perillä) -->
@@ -91,7 +113,8 @@
       <table><tbody id="niput"></tbody></table>
       <div class="yht"><span id="yhtNiput"></span><span id="yhtKg"></span></div>
       <div id="eiValmis">
-        <div class="en" style="margin-top:10px">Skannaa seuraava nipputarra tai kappalelappu kameralla – se lisätään tähän kuormaan.</div>
+        <div class="en" style="margin-top:10px">Skannaa seuraava nipputarra tai kappalelappu – se lisätään tähän kuormaan.</div>
+        <button class="kamera btnKamera">📷 Skannaa seuraavat / Scan next</button>
         <button id="btnValmis">✔ Kuorma valmis – lähden</button>
       </div>
     </div>
@@ -216,31 +239,218 @@
   }
 
   let skannattu = null;   // skannatun tarran tiedot (nippu tai kappale)
+  // Lisättävä tarra: { n: nipputunnus } tai { k: kappaletunnus }. Aluksi osoiterivin tarra.
+  let odottava = nippu ? { n: nippu } : (kappale ? { k: kappale } : null);
+  let jatkaSkannausta = false;   // aloituksen jälkeen kamera aukeaa uudelleen
 
-  async function lisaaNippu(uusi) {
+  async function lisaa(tunnus, uusi) {
     const kuorma = uusi ? null : (muisti.lue("kuorma") || null);
     const kuski = {
       p_kuljettaja: $("nimi").value.trim() || muisti.lue("nimi"),
       p_kuljetusliike: $("liike").value.trim() || muisti.lue("liike")
     };
-    const d = kappale
-      ? await rpc("lastaus_lisaa_kappale", { p_kuorma: kuorma, p_kappale: kappale, ...kuski })
-      : await rpc("lastaus_lisaa", { p_kuorma: kuorma, p_nippu: nippu, ...kuski });
+    const d = tunnus.k
+      ? await rpc("lastaus_lisaa_kappale", { p_kuorma: kuorma, p_kappale: tunnus.k, ...kuski })
+      : await rpc("lastaus_lisaa", { p_kuorma: kuorma, p_nippu: tunnus.n, ...kuski });
     history.replaceState(null, "", location.pathname);   // päivitys ei lisää nippua uudelleen
+    odottava = null;
     const lisatty = (d.niput || []).slice(-1)[0];   // viimeksi lisätty
     piirraKuorma(d);
     if (lisatty) nayta("ok", `${nimiOf(lisatty)} lisätty ✓`,
       (skannattu && skannattu.nippu_nimi ? `Kappale ${skannattu.nippu} kuuluu nippuun ${skannattu.nippu_nimi} – koko nippu lisättiin. ` : "")
       + `${lisatty.kpl} kpl · ${kg(lisatty.paino)}`);
+    return lisatty;
   }
+
+  // ════════════════════════════════════════════════════════════════════════
+  // JATKUVA SKANNAUS – kamera pysyy auki ja tarrat luetaan peräkkäin.
+  // Chrome (Android): selaimen oma QR-lukija (BarcodeDetector).
+  // Muut (iPhone): jsQR-kirjasto, ladataan vasta tarvittaessa.
+  // ════════════════════════════════════════════════════════════════════════
+  const skan = { paalla: false, stream: null, detector: null, canvas: null, kiire: false,
+                 viime: "", viimeAika: 0, aani: null, avaaUudelleen: false };
+  const lisatyt = new Set();   // tällä kerralla lisätyt tarrat (sama tarra uudelleen → ei uutta hakua)
+
+  function piippaa(ok) {
+    try { navigator.vibrate && navigator.vibrate(ok ? 90 : [70, 60, 70]); } catch {}
+    try {
+      const a = skan.aani; if (!a) return;
+      const o = a.createOscillator(), g = a.createGain();
+      o.frequency.value = ok ? 1250 : 320;
+      g.gain.setValueAtTime(0.25, a.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, a.currentTime + (ok ? 0.13 : 0.35));
+      o.connect(g); g.connect(a.destination);
+      o.start(); o.stop(a.currentTime + (ok ? 0.14 : 0.36));
+    } catch {}
+  }
+
+  function skanTila(tyyppi, teksti) {
+    const t = $("skanTila");
+    t.className = tyyppi || "";
+    t.textContent = teksti;
+    const s = $("skanneri");
+    s.classList.remove("osui", "huti");
+    if (tyyppi === "ok") s.classList.add("osui");
+    if (tyyppi === "virhe" || tyyppi === "varo") s.classList.add("huti");
+  }
+
+  function lataaJsQR() {
+    if (window.jsQR) return Promise.resolve();
+    return new Promise((ok, ei) => {
+      const sc = document.createElement("script");
+      sc.src = "https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js";
+      sc.onload = ok; sc.onerror = () => ei(new Error("QR-lukijaa ei saatu ladattua. Tarkista verkkoyhteys."));
+      document.head.appendChild(sc);
+    });
+  }
+
+  async function avaaKamera() {
+    if (skan.paalla) return;
+    try { skan.aani = skan.aani || new (window.AudioContext || window.webkitAudioContext)(); skan.aani.resume && skan.aani.resume(); } catch {}
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      nayta("virhe", "Kamera ei ole käytettävissä tässä selaimessa", "Skannaa tarrat puhelimen kamerasovelluksella. / Use the phone camera app.");
+      return;
+    }
+    try {
+      if (!skan.detector) {
+        try {
+          if ("BarcodeDetector" in window && (await BarcodeDetector.getSupportedFormats()).includes("qr_code"))
+            skan.detector = new BarcodeDetector({ formats: ["qr_code"] });
+        } catch {}
+        if (!skan.detector) await lataaJsQR();
+      }
+      skan.stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+    } catch (e) {
+      nayta("virhe", "Kameraa ei saatu auki",
+        e && e.name === "NotAllowedError"
+          ? "Salli kameran käyttö: osoiterivin lukko-kuvake → Kamera → Salli. / Allow camera access."
+          : (e && e.message) || "");
+      return;
+    }
+    const v = $("video");
+    v.srcObject = skan.stream;
+    await v.play().catch(() => {});
+    skan.paalla = true;
+    naytaOsa("skanneri");
+    document.querySelectorAll(".btnKamera").forEach(b => b.classList.add("piilo"));
+    window.scrollTo(0, 0);
+    skanTila("", "Osoita tarran QR-koodia… / Point at the QR code");
+    silmukka();
+  }
+
+  function suljeKamera() {
+    skan.paalla = false;
+    if (skan.stream) skan.stream.getTracks().forEach(t => t.stop());
+    skan.stream = null;
+    $("video").srcObject = null;
+    piilota("skanneri");
+    document.querySelectorAll(".btnKamera").forEach(b => b.classList.remove("piilo"));
+  }
+
+  async function silmukka() {
+    if (!skan.paalla) return;
+    const v = $("video");
+    if (!skan.kiire && v.readyState >= 2) {
+      let teksti = null;
+      try {
+        if (skan.detector) {
+          const r = await skan.detector.detect(v);
+          teksti = r.length ? r[0].rawValue : null;
+        } else if (window.jsQR) {
+          const c = skan.canvas || (skan.canvas = document.createElement("canvas"));
+          const k = Math.min(1, 720 / Math.max(v.videoWidth, v.videoHeight));
+          c.width = Math.round(v.videoWidth * k); c.height = Math.round(v.videoHeight * k);
+          const ctx = c.getContext("2d", { willReadFrequently: true });
+          ctx.drawImage(v, 0, 0, c.width, c.height);
+          const r = window.jsQR(ctx.getImageData(0, 0, c.width, c.height).data, c.width, c.height, { inversionAttempts: "dontInvert" });
+          teksti = r ? r.data : null;
+        }
+      } catch {}
+      if (teksti) {
+        const nyt = Date.now();
+        // Sama tarra pysyy kuvassa → ei lueta uudelleen; eri tarra luetaan heti
+        if (teksti === skan.viime && nyt - skan.viimeAika < 4000) {
+          skan.viimeAika = nyt;
+        } else {
+          skan.viime = teksti; skan.viimeAika = nyt; skan.kiire = true;
+          try { await kasitteleSkannaus(teksti); } finally { skan.kiire = false; }
+        }
+      }
+    }
+    setTimeout(silmukka, 120);
+  }
+
+  function lueTunnus(teksti) {
+    try {
+      const p = new URL(String(teksti).trim()).searchParams;
+      if (p.get("n")) return { n: p.get("n") };
+      if (p.get("k")) return { k: p.get("k") };
+      if (p.get("t")) return { t: p.get("t") };
+    } catch {}
+    return null;
+  }
+
+  async function kasitteleSkannaus(teksti) {
+    const t = lueTunnus(teksti);
+    if (!t) { piippaa(false); skanTila("varo", "Tämä ei ole TerPron nipputarra tai kappalelappu."); return; }
+    if (t.t) { piippaa(false); skanTila("varo", "Tämä on kuormakirjan perillä-koodi – skannaa nipputarroja."); return; }
+    const avain = t.n ? "n:" + t.n : "k:" + t.k;
+    if (lisatyt.has(avain)) { skanTila("ok", "Jo tässä kuormassa ✓ / Already loaded"); return; }
+    skanTila("", "Haetaan… / Loading…");
+    try {
+      const n = t.n ? await rpc("lastaus_nippu", { p_nippu: t.n })
+                    : await rpc("lastaus_kappale", { p_kappale: t.k });
+      skannattu = n;
+      if (n.knro) {
+        piippaa(false);
+        skanTila("virhe", `${nimiOf(n)} on jo lastattu kuormaan ${n.knro}.`);
+        return;
+      }
+      if (!muisti.lue("nimi")) {
+        // Ensimmäinen tarra ilman kuljettajan tietoja → nimi ensin, sitten jatketaan
+        piippaa(true);
+        suljeKamera();
+        odottava = t; jatkaSkannausta = true;
+        piilota("lataa", "ohje"); naytaOsa("aloitus");
+        nayta("ok", nimiOf(n), (n.nippu_nimi ? `Kuuluu nippuun ${n.nippu_nimi} – koko nippu lisätään. ` : "")
+              + `${n.kohde || ""} · ${n.kpl} kpl · ${kg(n.paino)}`);
+        $("nimi").focus();
+        return;
+      }
+      const lisatty = await lisaa(t, !muisti.lue("kuorma"));
+      lisatyt.add(avain);
+      piippaa(true);
+      skanTila("ok", lisatty ? `${nimiOf(lisatty)} lisätty ✓  ${lisatty.kpl} kpl · ${kg(lisatty.paino)}` : "Lisätty ✓");
+      if (n.maalaamatta) skanTila("varo", `${nimiOf(n)} lisätty – huom. ${n.maalaamatta} kpl maalaamatta!`);
+    } catch (e) {
+      piippaa(false);
+      skanTila("virhe", `Ei lisätty: ${e.message}`);
+    }
+  }
+
+  document.querySelectorAll(".btnKamera").forEach(b => b.onclick = () => avaaKamera());
+  $("btnSuljeKamera").onclick = () => suljeKamera();
+  // Toiseen sovellukseen siirryttäessä kamera suljetaan ja avataan palattaessa
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden && skan.paalla) { skan.avaaUudelleen = true; suljeKamera(); }
+    else if (!document.hidden && skan.avaaUudelleen) { skan.avaaUudelleen = false; avaaKamera(); }
+  });
 
   $("btnAloita").onclick = async () => {
     const nimi = $("nimi").value.trim();
     if (!nimi) { nayta("virhe", "Kirjoita nimesi", "Name is required."); return; }
     muisti.kirjoita("nimi", nimi);
     muisti.kirjoita("liike", $("liike").value.trim());
+    if (!odottava) { piilota("aloitus"); naytaOsa("ohje"); avaaKamera(); return; }
     $("btnAloita").disabled = true;
-    try { await lisaaNippu(true); }
+    try {
+      const t = odottava;
+      await lisaa(t, true);
+      lisatyt.add(t.n ? "n:" + t.n : "k:" + t.k);
+      jatkaSkannausta = false;
+      avaaKamera();   // kamera auki heti: seuraavat tarrat skannataan tältä sivulta
+    }
     catch (e) { nayta("virhe", "Lisäys ei onnistunut", e.message); }
     finally { $("btnAloita").disabled = false; }
   };
@@ -250,6 +460,8 @@
     $("btnValmis").disabled = true;
     try {
       const d = await rpc("lastaus_valmis", { p_kuorma: muisti.lue("kuorma") });
+      suljeKamera();
+      lisatyt.clear();
       piirraKuorma(d);
       nayta("ok", `Kuormakirja ${d.knro} valmis ✓`, "Hyvää matkaa! Kuittaa perillä alla olevalla napilla. / Confirm delivery on arrival.");
     } catch (e) {
@@ -260,6 +472,7 @@
 
   $("btnUusi").onclick = () => {
     muisti.kirjoita("kuorma", ""); muisti.kirjoita("viimeisin", "");
+    lisatyt.clear();
     piilota("kuorma", "viesti"); naytaOsa("ohje");
   };
 
@@ -291,7 +504,7 @@
           return;
         }
         if (muisti.lue("kuorma")) {
-          try { await lisaaNippu(false); return; }
+          try { const t = odottava; await lisaa(t, false); lisatyt.add(t.n ? "n:" + t.n : "k:" + t.k); return; }
           catch (e) {
             // Eri projekti tms.: näytetään nykyinen kuorma ja virhe
             const d = await rpc("lastaus_tiedot", { p_kuorma: muisti.lue("kuorma") }).catch(() => null);
