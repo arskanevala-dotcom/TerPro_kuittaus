@@ -1,0 +1,815 @@
+<!doctype html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="TerPro maalaus">
+<meta name="theme-color" content="#2B3047">
+<link rel="apple-touch-icon" href="TerPro_logo.png">
+<title>Maalauspöytäkirja – Linna Steel</title>
+<style>
+  :root {
+    --tumma: #2B3047; --keski: #565D7A; --vaalea: #A3B8C2;
+    --tausta: #F3F5F8; --kortti: #FFFFFF; --teksti: #1E2233; --heikko: #5B6275;
+    --ok: #15803D; --ok-tausta: #DCFCE7; --virhe: #B91C1C; --virhe-tausta: #FEE2E2;
+    --varo: #92400E; --varo-tausta: #FEF3C7; --viiva: #DDE3EA; --sini: #1D4ED8;
+    --violetti: #7C3AED; --keltainen: #FACC15; --valittu: #DBEAFE;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--tausta);
+         color: var(--teksti); font-size: 17px; line-height: 1.45; padding-bottom: env(safe-area-inset-bottom); }
+  header { background: var(--tumma); color: #fff; padding: 10px 12px; padding-top: max(10px, env(safe-area-inset-top));
+           position: sticky; top: 0; z-index: 10; }
+  header .rivi { display: flex; align-items: center; gap: 8px; }
+  header .nimi { font-weight: 700; letter-spacing: .06em; }
+  header .ala { font-size: 13px; color: var(--vaalea); }
+  header .kayttaja { margin-left: auto; color: var(--keltainen); font-weight: 700; font-size: 15px; }
+  header button.linkki { background: none; border: 0; color: #fff; font: inherit; font-size: 16px; padding: 6px 4px; width: auto; margin: 0; }
+  header h1 { font-size: 21px; margin: 6px 0 0; }
+  header .tiedot { font-size: 14px; color: var(--vaalea); }
+  main { max-width: 760px; margin: 0 auto; padding: 12px; }
+  .kortti { background: var(--kortti); border: 1px solid var(--viiva); border-radius: 12px; padding: 14px; margin-bottom: 12px; }
+  h2 { font-size: 18px; margin: 0 0 8px; }
+  .en, .heikko { color: var(--heikko); font-size: 14px; }
+  label { display: block; font-weight: 600; margin: 10px 0 4px; font-size: 15px; }
+  input[type=text], input[type=email], input[type=password], input[inputmode] {
+    width: 100%; font: inherit; font-size: 17px; padding: 11px; border: 1px solid #B8C1CC; border-radius: 8px;
+    background: #fff; color: var(--teksti); }
+  input.virhe { border-color: var(--virhe); background: var(--virhe-tausta); }
+  input.alle { border-color: var(--virhe); color: var(--virhe); font-weight: 700; }
+  button { width: 100%; margin-top: 12px; padding: 15px; font: inherit; font-weight: 700; font-size: 18px; color: #fff;
+           background: var(--sini); border: 0; border-radius: 10px; }
+  button.toissij { background: #fff; color: var(--keski); border: 1px solid #B8C1CC; font-size: 16px; padding: 12px; }
+  button.vihrea { background: var(--ok); }
+  button.violetti { background: var(--violetti); }
+  button:disabled { opacity: .5; }
+  .napit { display: flex; gap: 8px; }
+  .napit button { margin-top: 0; }
+  .sirut { display: flex; flex-wrap: wrap; gap: 6px; }
+  .sirut button { width: auto; margin: 0; padding: 8px 14px; font-size: 15px; font-weight: 600; background: #fff;
+                  color: var(--teksti); border: 1px solid #B8C1CC; border-radius: 20px; }
+  .sirut button.valittu { background: var(--tumma); color: #fff; border-color: var(--tumma); }
+  .kaksi { display: grid; grid-template-columns: 2fr 1fr; gap: 8px; }
+  .kolme { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  .ilmoitus { border-radius: 12px; padding: 12px 14px; margin-bottom: 12px; font-weight: 600; }
+  .ilmoitus.ok { background: var(--ok-tausta); color: var(--ok); }
+  .ilmoitus.virhe { background: var(--virhe-tausta); color: var(--virhe); }
+  .ilmoitus.varo { background: var(--varo-tausta); color: var(--varo); }
+  .piilo { display: none !important; }
+  /* Kappalelista */
+  .kpl { display: flex; align-items: center; gap: 10px; background: var(--kortti); border: 1px solid var(--viiva);
+         border-radius: 10px; padding: 10px; margin-bottom: 6px; cursor: pointer; }
+  .kpl.valittu { background: var(--valittu); border-color: var(--sini); }
+  .kpl input[type=checkbox] { width: 24px; height: 24px; flex: none; }
+  .sij { background: var(--keltainen); color: #000; font-weight: 800; font-size: 19px; border-radius: 6px; padding: 0 8px; margin-right: 8px; }
+  .tunnus { font-weight: 700; }
+  .pieni { font-size: 13px; color: var(--heikko); }
+  .tyokalurivi { display: flex; align-items: center; gap: 6px; margin: 8px 0; font-size: 15px; }
+  .tyokalurivi span { flex: 1; }
+  .tyokalurivi button { width: auto; margin: 0; padding: 8px 10px; font-size: 14px; background: none; color: var(--sini); }
+  /* Mittaukset */
+  .mittaus { display: grid; grid-template-columns: 34px repeat(4, 1fr); gap: 5px; align-items: center; margin-top: 6px; }
+  .mittaus b { font-size: 15px; }
+  .mittaus input { padding: 10px 4px; text-align: center; }
+  .tulos { font-weight: 700; font-size: 15px; margin-left: auto; }
+  .tulos.ok { color: var(--ok); } .tulos.alle { color: var(--virhe); }
+  .alapalkki { position: sticky; bottom: 0; background: var(--tumma); padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+               display: flex; gap: 8px; z-index: 9; }
+  .alapalkki button { margin: 0; }
+  .valinta { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+  .valinta input { width: 24px; height: 24px; }
+  /* Skanneri */
+  #skanneri { position: fixed; inset: 0; background: #000; z-index: 30; display: flex; flex-direction: column; }
+  #skanneri video { flex: 1; width: 100%; object-fit: cover; min-height: 0; }
+  #skanneri .tahtain { position: absolute; left: 50%; top: 40%; width: 64vw; max-width: 320px; aspect-ratio: 1;
+    transform: translate(-50%, -50%); border: 3px solid rgba(255,255,255,.85); border-radius: 14px; pointer-events: none; }
+  #skanTila { color: #fff; padding: 12px; font-weight: 600; background: #111827; }
+  #skanneri button { margin: 0; border-radius: 0; background: #374151; padding-bottom: calc(15px + env(safe-area-inset-bottom)); }
+  /* Ikkuna */
+  #ikkuna { position: fixed; inset: 0; background: rgba(15,23,42,.55); z-index: 40; display: flex; align-items: center; justify-content: center; padding: 16px; }
+  #ikkuna .sisalto { background: #fff; border-radius: 14px; padding: 18px; max-width: 460px; width: 100%; white-space: pre-line; }
+  #ikkuna h2 { margin-bottom: 10px; }
+  #toast { position: fixed; left: 12px; right: 12px; bottom: calc(86px + env(safe-area-inset-bottom)); z-index: 50; max-width: 560px; margin: 0 auto;
+           background: #111827; color: #fff; padding: 12px 14px; border-radius: 10px; font-weight: 600; }
+  .lataa { text-align: center; color: var(--heikko); padding: 30px 0; }
+</style>
+</head>
+<body>
+<header>
+  <div class="rivi">
+    <button id="btnTakaisin" class="linkki piilo">← Takaisin</button>
+    <div id="logo"><div class="nimi">LINNA STEEL</div><div class="ala">Maalauspöytäkirja</div></div>
+    <span id="kayttaja" class="kayttaja"></span>
+  </div>
+  <h1 id="otsikko" class="piilo"></h1>
+  <div id="tiedot" class="tiedot piilo"></div>
+</header>
+
+<main>
+  <div id="viesti" class="ilmoitus piilo"></div>
+
+  <!-- ── Kirjautuminen ── -->
+  <section id="nKirjaudu" class="kortti piilo">
+    <h2>Kirjaudu</h2>
+    <div class="heikko">Sama sähköposti ja salasana kuin TerPro-mobiilisovelluksessa.</div>
+    <label for="email">Sähköposti</label>
+    <input id="email" type="email" autocomplete="username" inputmode="email" autocapitalize="off">
+    <label for="salasana">Salasana</label>
+    <input id="salasana" type="password" autocomplete="current-password">
+    <button id="btnKirjaudu">Kirjaudu</button>
+    <button id="btnRekNakyma" class="toissij">Ei vielä tunnusta? Rekisteröidy</button>
+  </section>
+
+  <!-- ── Rekisteröityminen (sama kuin mobiilisovelluksessa; toimisto hyväksyy) ── -->
+  <section id="nRekisteroidy" class="kortti piilo">
+    <h2>Rekisteröidy</h2>
+    <div class="heikko">Toimisto hyväksyy tunnuksen ja lisää sinulle maalari-tehtävän.</div>
+    <label for="rNimi">Nimi</label>
+    <input id="rNimi" type="text" autocomplete="name">
+    <label for="rEmail">Sähköposti</label>
+    <input id="rEmail" type="email" autocomplete="username" inputmode="email" autocapitalize="off">
+    <label for="rSalasana">Salasana (väh. 6 merkkiä)</label>
+    <input id="rSalasana" type="password" autocomplete="new-password">
+    <label for="rSalasana2">Salasana uudelleen</label>
+    <input id="rSalasana2" type="password" autocomplete="new-password">
+    <button id="btnRekisteroidy">Lähetä</button>
+    <button id="btnRekTakaisin" class="toissij">← Takaisin kirjautumiseen</button>
+  </section>
+
+  <!-- ── Koti ── -->
+  <section id="nKoti" class="piilo">
+    <div class="kortti">
+      <h2 id="tervehdys">Hei!</h2>
+      <div>Skannaa nimmaritaulukon tai kappalelapun QR-koodi. Valitse maalatut kappaleet ja täytä pöytäkirja.</div>
+      <button id="btnSkannaa" class="violetti">📷 Skannaa lappu</button>
+    </div>
+    <div class="kortti heikko">
+      <b>Vinkki iPhonelle:</b> Safarin jakonappi (□↑) → <i>Lisää Koti-valikkoon</i>. Sivu aukeaa silloin kuin sovellus.
+    </div>
+    <button id="btnUlos" class="toissij">Kirjaudu ulos</button>
+  </section>
+
+  <!-- ── Lappu: kappaleiden valinta ── -->
+  <section id="nLappu" class="piilo">
+    <div id="lappuSisalto"></div>
+  </section>
+
+  <!-- ── Maalauspöytäkirja ── -->
+  <section id="nMaalaus" class="piilo">
+    <div id="maalausSisalto"></div>
+  </section>
+
+  <div id="nLataa" class="lataa piilo">Haetaan…</div>
+</main>
+
+<div id="alapalkki" class="alapalkki piilo"></div>
+
+<section id="skanneri" class="piilo">
+  <video id="video" playsinline muted></video>
+  <div class="tahtain"></div>
+  <div id="skanTila">Osoita lapun QR-koodia…</div>
+  <button id="btnSuljeKamera">Sulje kamera</button>
+</section>
+<div id="ikkuna" class="piilo"><div class="sisalto"><h2 id="ikOtsikko"></h2><div id="ikTeksti"></div>
+  <div class="napit" style="margin-top:16px"><button id="ikEi" class="toissij">Peruuta</button><button id="ikOk">OK</button></div></div></div>
+<div id="toast" class="piilo"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(() => {
+  // ── ASETUKSET: samat kuin lastaus.html:ssä (TerPron projekti, julkinen anon-avain) ──
+  const SUPABASE_URL = "https://qabyammufwutaikbftqg.supabase.co";
+  const ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFhYnlhbW11Znd1dGFpa2JmdHFnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM0MzM3MzUsImV4cCI6MjEwOTAwOTczNX0.8LQ58sjXpAJI6gY5qzXS98GkBd4dsccZlrIzFJiMif8";
+  // ─────────────────────────────────────────────────────────────────────────────
+
+  const $ = id => document.getElementById(id);
+  const el = (tag, attrs = {}, ...lapset) => {
+    const e = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      if (k === "class") e.className = v;
+      else if (k.startsWith("on")) e[k] = v;
+      else if (v !== false && v != null) e.setAttribute(k, v === true ? "" : v);
+    }
+    for (const l of lapset.flat()) if (l != null && l !== false) e.append(l.nodeType ? l : String(l));
+    return e;
+  };
+  const muisti = {
+    lue(k) { try { return localStorage.getItem("terpro_m_" + k) || ""; } catch { return ""; } },
+    kirjoita(k, v) { try { v ? localStorage.setItem("terpro_m_" + k, v) : localStorage.removeItem("terpro_m_" + k); } catch {} }
+  };
+
+  if (!window.supabase) {
+    document.querySelector("main").textContent = "Sivun osaa ei saatu ladattua. Tarkista verkkoyhteys ja lataa sivu uudelleen.";
+    return;
+  }
+  const sb = window.supabase.createClient(SUPABASE_URL, ANON_KEY,
+    { auth: { persistSession: true, autoRefreshToken: true, storageKey: "terpro_maalaus_auth" } });
+
+  async function rpc(nimi, parametrit = {}) {
+    const { data, error } = await sb.rpc(nimi, parametrit);
+    if (error) throw new Error(selko(error));
+    return data;
+  }
+  function selko(e) {
+    const t = (e && (e.message || e.hint || e.details)) || String(e);
+    if (/JWT|token/i.test(t)) return "Kirjautuminen on vanhentunut. Kirjaudu uudelleen.";
+    if (/Failed to fetch|NetworkError|Load failed/i.test(t)) return "Ei verkkoyhteyttä. Yritä uudelleen.";
+    return t;
+  }
+
+  // ── Apufunktiot ──
+  const luku = s => { const t = String(s ?? "").trim().replace(",", ".").replace(/\s/g, ""); if (!t) return null; const n = Number(t); return isFinite(n) ? n : NaN; };
+  const lukuOk = s => { const n = luku(s); return n === null || !isNaN(n); };
+  const teksti = d => d == null ? "" : (Number.isInteger(d) ? String(d) : d.toFixed(1).replace(".", ","));
+  const paiva = iso => { const o = String(iso || "").slice(0, 10).split("-"); return o.length === 3 ? `${+o[2]}.${+o[1]}.${o[0]}` : (iso || ""); };
+  function kastepiste(t, rh) {
+    if (!(rh > 0 && rh <= 100)) return null;
+    const a = 17.62, b = 243.12, g = Math.log(rh / 100) + a * t / (b + t);
+    return b * g / (a - g);
+  }
+  const PUHTAUSASTEET = ["Sa 2", "Sa 2½", "Sa 3"];
+  const MITTAUSKUVAT = { "Palkki": 2, "Ristikko": 6 };
+
+  // ── Ilmoitukset ──
+  function nayta(tyyppi, tekstiS) {
+    const v = $("viesti");
+    if (!tekstiS) { v.className = "ilmoitus piilo"; return; }
+    v.className = `ilmoitus ${tyyppi}`; v.textContent = tekstiS;
+    window.scrollTo(0, 0);
+  }
+  let toastAjastin = null;
+  function toast(t) {
+    const e = $("toast"); e.textContent = t; e.classList.remove("piilo");
+    clearTimeout(toastAjastin); toastAjastin = setTimeout(() => e.classList.add("piilo"), 4000);
+  }
+  function kysy(otsikko, tekstiS, okTeksti = "OK", eiTeksti = "Peruuta") {
+    return new Promise(ok => {
+      $("ikOtsikko").textContent = otsikko; $("ikTeksti").textContent = tekstiS;
+      $("ikOk").textContent = okTeksti; $("ikEi").textContent = eiTeksti;
+      $("ikEi").classList.toggle("piilo", !eiTeksti);
+      $("ikkuna").classList.remove("piilo");
+      $("ikOk").onclick = () => { $("ikkuna").classList.add("piilo"); ok(true); };
+      $("ikEi").onclick = () => { $("ikkuna").classList.add("piilo"); ok(false); };
+    });
+  }
+
+  // ── Näkymät ──
+  const NAKYMAT = ["nKirjaudu", "nRekisteroidy", "nKoti", "nLappu", "nMaalaus", "nLataa"];
+  let profiili = null, takaisin = null;
+  function naytaNakyma(id, { otsikko = "", tiedot = "", paluu = null, alapalkki = null } = {}) {
+    NAKYMAT.forEach(n => $(n).classList.toggle("piilo", n !== id));
+    $("otsikko").textContent = otsikko; $("otsikko").classList.toggle("piilo", !otsikko);
+    $("tiedot").textContent = tiedot; $("tiedot").classList.toggle("piilo", !tiedot);
+    $("logo").classList.toggle("piilo", !!paluu);
+    takaisin = paluu;
+    $("btnTakaisin").classList.toggle("piilo", !paluu);
+    const ap = $("alapalkki"); ap.innerHTML = "";
+    if (alapalkki) { ap.append(...alapalkki); ap.classList.remove("piilo"); } else ap.classList.add("piilo");
+    $("kayttaja").textContent = profiili ? `🎨 ${profiili.nimikirjaimet}` : "";
+    window.scrollTo(0, 0);
+  }
+  $("btnTakaisin").onclick = () => takaisin && takaisin();
+  const lataus = () => { NAKYMAT.forEach(n => $(n).classList.toggle("piilo", n !== "nLataa")); $("alapalkki").classList.add("piilo"); };
+
+  // ════════════════════════════════════════════════════════════════
+  // KIRJAUTUMINEN – vain maalari-tehtävällä (tietokanta tarkistaa saman)
+  // ════════════════════════════════════════════════════════════════
+  async function aloita() {
+    nayta();
+    const { data } = await sb.auth.getSession();
+    if (!data.session) { $("email").value = muisti.lue("email"); naytaNakyma("nKirjaudu"); return; }
+    lataus();
+    try {
+      const rivit = await rpc("oma_profiili");
+      profiili = (rivit || [])[0] || null;
+    } catch (e) { profiili = null; nayta("virhe", e.message); }
+    if (!profiili) {
+      naytaNakyma("nKoti"); $("btnSkannaa").disabled = true;
+      $("tervehdys").textContent = "Tunnusta ei ole vielä hyväksytty";
+      nayta("varo", "Toimisto hyväksyy tunnuksesi ja lisää maalari-tehtävän (TerPro → Asetukset → Työntekijät).");
+      return;
+    }
+    if (!(profiili.tehtavat || []).includes("maalari")) {
+      naytaNakyma("nKoti"); $("btnSkannaa").disabled = true;
+      $("tervehdys").textContent = `Hei ${profiili.nimi}!`;
+      nayta("varo", "Tämä sivu on maalareille. Sinulla ei ole maalari-tehtävää – toimisto lisää sen tarvittaessa.");
+      return;
+    }
+    $("btnSkannaa").disabled = false;
+    $("tervehdys").textContent = `Hei ${profiili.nimi}!`;
+    // Osoitteessa valmiiksi lapun tiedot (esim. maalaus.html?projekti=…&tyypit=…&kpl=…)
+    const hp = new URLSearchParams(location.search);
+    const q = hp.get("projekti") ? lueQr("TERPRO|" + [...hp].map(([k, v]) => `${k}=${v}`).join("|")) : null;
+    history.replaceState(null, "", location.pathname);
+    if (q) avaaLappu(q); else naytaNakyma("nKoti");
+  }
+
+  $("btnKirjaudu").onclick = async () => {
+    const email = $("email").value.trim(), salasana = $("salasana").value;
+    if (!email || !salasana) { nayta("virhe", "Kirjoita sähköposti ja salasana."); return; }
+    $("btnKirjaudu").disabled = true;
+    const { error } = await sb.auth.signInWithPassword({ email, password: salasana });
+    $("btnKirjaudu").disabled = false;
+    if (error) {
+      nayta("virhe", /Invalid login/i.test(error.message) ? "Väärä sähköposti tai salasana."
+                   : /not confirmed/i.test(error.message) ? "Vahvista ensin sähköpostiosoitteesi (linkki sähköpostissa)."
+                   : selko(error));
+      return;
+    }
+    muisti.kirjoita("email", email);
+    $("salasana").value = "";
+    aloita();
+  };
+  $("salasana").addEventListener("keydown", e => { if (e.key === "Enter") $("btnKirjaudu").click(); });
+  $("btnRekNakyma").onclick = () => { nayta(); naytaNakyma("nRekisteroidy"); };
+  $("btnRekTakaisin").onclick = () => { nayta(); naytaNakyma("nKirjaudu"); };
+  $("btnRekisteroidy").onclick = async () => {
+    const nimi = $("rNimi").value.trim(), email = $("rEmail").value.trim(), s1 = $("rSalasana").value, s2 = $("rSalasana2").value;
+    const virhe = !nimi ? "Kirjoita nimesi." : !email.includes("@") ? "Tarkista sähköpostiosoite."
+                : s1.length < 6 ? "Salasanan pitää olla vähintään 6 merkkiä." : s1 !== s2 ? "Salasanat eivät täsmää." : null;
+    if (virhe) { nayta("virhe", virhe); return; }
+    $("btnRekisteroidy").disabled = true;
+    const { data, error } = await sb.auth.signUp({ email, password: s1, options: { data: { nimi } } });
+    $("btnRekisteroidy").disabled = false;
+    if (error) { nayta("virhe", /registered|exists/i.test(error.message) ? "Sähköpostilla on jo tunnus – kirjaudu sisään." : selko(error)); return; }
+    muisti.kirjoita("email", email);
+    if (data.session) { aloita(); return; }
+    $("email").value = email; naytaNakyma("nKirjaudu");
+    nayta("ok", "Rekisteröinti lähetetty. Vahvista sähköpostiosoitteesi viestin linkistä ja kirjaudu sitten sisään. Toimisto hyväksyy tunnuksen.");
+  };
+  $("btnUlos").onclick = async () => { await sb.auth.signOut(); profiili = null; aloita(); };
+
+  // ════════════════════════════════════════════════════════════════
+  // QR-LAPPU: nimmaritaulukko (TERPRO|projekti=…|tyypit=…|lappu=…)
+  //           tai kappalelappu (…/lastaus.html?k=…&kpl=…&projekti=…&tyypit=…)
+  // ════════════════════════════════════════════════════════════════
+  function lueQr(t) {
+    t = String(t || "").trim();
+    let a = null;
+    if (/^https?:/i.test(t) && /lastaus\.html\?/i.test(t)) {
+      try { a = {}; new URL(t).searchParams.forEach((v, k) => a[k.toLowerCase()] = v.trim()); } catch { a = null; }
+      if (a && (!a.kpl || !a.projekti)) a = null;
+    }
+    if (!a) {
+      const o = t.split("|");
+      if ((o[0] || "").toUpperCase() !== "TERPRO") return null;
+      a = {};
+      o.slice(1).forEach(x => { const i = x.indexOf("="); if (i >= 0) a[x.slice(0, i).trim().toLowerCase()] = x.slice(i + 1).trim(); });
+    }
+    const projekti = parseInt(a.projekti, 10);
+    if (!projekti) return null;
+    const tyypit = String(a.tyypit || "").split(",").map(s => parseInt(s, 10)).filter(n => !isNaN(n));
+    const kappale = a.kpl || "";
+    return { projekti, tyonro: a.tyono || "", tyypit, otsikko: a.lappu || kappale, kappale };
+  }
+
+  // ── Kamera (yksi lappu kerrallaan) ──
+  const skan = { paalla: false, stream: null, detector: null, canvas: null };
+  function lataaJsQR() {
+    if (window.jsQR) return Promise.resolve();
+    return new Promise((ok, ei) => {
+      const s = document.createElement("script");
+      s.src = "https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js";
+      s.onload = ok; s.onerror = () => ei(new Error("QR-lukijaa ei saatu ladattua. Tarkista verkkoyhteys."));
+      document.head.appendChild(s);
+    });
+  }
+  async function avaaKamera() {
+    nayta();
+    try {
+      if (!skan.detector) {
+        try {
+          if ("BarcodeDetector" in window && (await BarcodeDetector.getSupportedFormats()).includes("qr_code"))
+            skan.detector = new BarcodeDetector({ formats: ["qr_code"] });
+        } catch {}
+        if (!skan.detector) await lataaJsQR();
+      }
+      skan.stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+    } catch (e) {
+      nayta("virhe", e && e.name === "NotAllowedError"
+        ? "Salli kameran käyttö: iPhonessa Asetukset → Safari → Kamera → Salli (tai osoiterivin aA-valikosta)."
+        : "Kameraa ei saatu auki. " + ((e && e.message) || ""));
+      return;
+    }
+    const v = $("video"); v.srcObject = skan.stream; await v.play().catch(() => {});
+    skan.paalla = true; $("skanneri").classList.remove("piilo");
+    $("skanTila").textContent = "Osoita lapun QR-koodia…";
+    silmukka();
+  }
+  function suljeKamera() {
+    skan.paalla = false;
+    if (skan.stream) skan.stream.getTracks().forEach(t => t.stop());
+    skan.stream = null; $("video").srcObject = null; $("skanneri").classList.add("piilo");
+  }
+  async function silmukka() {
+    if (!skan.paalla) return;
+    const v = $("video");
+    if (v.readyState >= 2) {
+      let t = null;
+      try {
+        if (skan.detector) { const r = await skan.detector.detect(v); t = r.length ? r[0].rawValue : null; }
+        else if (window.jsQR) {
+          const c = skan.canvas || (skan.canvas = document.createElement("canvas"));
+          const k = Math.min(1, 720 / Math.max(v.videoWidth, v.videoHeight));
+          c.width = Math.round(v.videoWidth * k); c.height = Math.round(v.videoHeight * k);
+          const ctx = c.getContext("2d", { willReadFrequently: true });
+          ctx.drawImage(v, 0, 0, c.width, c.height);
+          const r = window.jsQR(ctx.getImageData(0, 0, c.width, c.height).data, c.width, c.height, { inversionAttempts: "dontInvert" });
+          t = r ? r.data : null;
+        }
+      } catch {}
+      if (t) {
+        const q = lueQr(t);
+        if (q) {
+          try { navigator.vibrate && navigator.vibrate(80); } catch {}
+          suljeKamera(); avaaLappu(q); return;
+        }
+        $("skanTila").textContent = "Tämä ei ole nimmaritaulukon tai kappalelapun QR-koodi.";
+      }
+    }
+    setTimeout(silmukka, 120);
+  }
+  $("btnSkannaa").onclick = () => avaaKamera();
+  $("btnSuljeKamera").onclick = () => suljeKamera();
+
+  // ════════════════════════════════════════════════════════════════
+  // LAPPU – kappaleiden valinta
+  // ════════════════════════════════════════════════════════════════
+  let lappu = null;   // { qr, projekti, kappaleet, valitut:Set, haku }
+
+  async function avaaLappu(qr, ilmoitus) {
+    lataus(); nayta();
+    try {
+      const [p, kpl] = await Promise.all([
+        rpc("mobiili_projekti", { p_projekti: qr.projekti }),
+        rpc("mobiili_kappaleet", { p_projekti: qr.projekti, p_tyypit: qr.tyypit })
+      ]);
+      const vanhat = lappu && lappu.qr.projekti === qr.projekti ? lappu.valitut : new Set();
+      lappu = { qr, projekti: (p || [])[0] || null, kappaleet: kpl || [], valitut: new Set(), haku: "" };
+      const idt = new Set(lappu.kappaleet.map(k => k.kappale_id));
+      vanhat.forEach(i => idt.has(i) && lappu.valitut.add(i));
+      if (qr.kappale) lappu.kappaleet.filter(k => k.tunnus.toLowerCase() === qr.kappale.toLowerCase()).forEach(k => lappu.valitut.add(k.kappale_id));
+      piirraLappu();
+      if (ilmoitus) toast(ilmoitus);
+    } catch (e) {
+      naytaNakyma("nKoti"); nayta("virhe", "Lappua ei saatu auki: " + e.message);
+    }
+  }
+
+  function piirraLappu() {
+    const { qr, projekti } = lappu;
+    const yksi = !!qr.kappale;
+    const n = lappu.valitut.size;
+    const nappi = el("button", { class: "violetti", onclick: () => avaaMaalaus() }, `🎨 Maalauspöytäkirja (${n})`);
+    naytaNakyma("nLappu", {
+      otsikko: qr.otsikko || "Lappu",
+      tiedot: `TYÖNO ${(projekti && projekti.tyonro) || qr.tyonro || qr.projekti}` + (projekti ? `  ·  ${projekti.nimi}` : ""),
+      paluu: () => { lappu = null; naytaNakyma("nKoti"); },
+      alapalkki: [nappi, el("button", { class: "toissij", style: "width:auto;flex:none", onclick: () => avaaKamera() }, "📷")]
+    });
+    const s = $("lappuSisalto"); s.innerHTML = "";
+    const h = lappu.haku.toLowerCase();
+    const naytettavat = yksi ? lappu.kappaleet.filter(k => k.tunnus.toLowerCase() === qr.kappale.toLowerCase())
+      : lappu.kappaleet.filter(k => !h || [k.tunnus, k.sijainti, k.merkki].some(x => String(x || "").toLowerCase().includes(h)));
+    if (yksi) s.append(el("div", { class: "ilmoitus varo" }, "🏷 Kappalelappu – pöytäkirja koskee tätä kappaletta"));
+    else {
+      const haku = el("input", { type: "text", placeholder: "🔍 Sijainti tai tunnus (esim. D3)", value: lappu.haku });
+      haku.oninput = () => { lappu.haku = haku.value; const pos = haku.selectionStart; piirraLappu();
+        const uusi = $("lappuSisalto").querySelector("input[type=text]"); uusi.focus(); try { uusi.setSelectionRange(pos, pos); } catch {} };
+      s.append(haku, el("div", { class: "tyokalurivi" },
+        el("span", {}, `${naytettavat.length} kpl · valittu ${n}`),
+        el("button", { onclick: () => { naytettavat.forEach(k => lappu.valitut.add(k.kappale_id)); piirraLappu(); } }, "Valitse näkyvät"),
+        el("button", { onclick: () => { lappu.valitut.clear(); piirraLappu(); } }, "Tyhjennä")));
+    }
+    for (const k of naytettavat) {
+      const valittu = lappu.valitut.has(k.kappale_id);
+      const tila = [k.tila, k.hitsaajat && `🔥 ${k.hitsaajat}`, k.mitoitus && `📏 ${k.mitoitus}`, k.vt && `👁 ${k.vt}`, k.tila === "Maalattu" && "🎨"]
+        .filter(Boolean).join("  ·  ");
+      s.append(el("div", { class: "kpl" + (valittu ? " valittu" : ""), onclick: () => {
+          if (yksi) return;
+          valittu ? lappu.valitut.delete(k.kappale_id) : lappu.valitut.add(k.kappale_id); piirraLappu();
+        } },
+        el("input", { type: "checkbox", checked: valittu, tabindex: "-1" }),
+        el("div", {},
+          el("div", {}, k.sijainti ? el("span", { class: "sij" }, k.sijainti) : null, el("span", { class: "tunnus" }, k.tunnus)),
+          k.sijainti ? null : el("div", { class: "pieni" }, "📍 sijainti puuttuu"),
+          k.profiili ? el("div", { class: "pieni" }, k.profiili) : null,
+          el("div", { class: "pieni" }, tila))));
+    }
+    if (!naytettavat.length) s.append(el("div", { class: "kortti" },
+      yksi ? `Kappaletta ${qr.kappale} ei löydy – se voi olla hylätty tai poistettu projektista.` : "Ei kappaleita."));
+  }
+
+  // ════════════════════════════════════════════════════════════════
+  // MAALAUSPÖYTÄKIRJA (sama tietokantalogiikka kuin mobiilisovelluksessa)
+  // ════════════════════════════════════════════════════════════════
+  let m = null;   // pöytäkirjan tila
+
+  async function avaaMaalaus() {
+    const valitut = lappu.kappaleet.filter(k => lappu.valitut.has(k.kappale_id));
+    lataus(); nayta();
+    try {
+      const projekti = lappu.qr.projekti;
+      const [ol, maalit, savyt, avoimet] = await Promise.all([
+        rpc("mobiili_maalaus_oletukset", { p_projekti: projekti }),
+        rpc("mobiili_maalit").catch(() => []),
+        rpc("mobiili_savyt").catch(() => []),
+        rpc("mobiili_maalaus_poytakirjat", { p_projekti: projekti })
+      ]);
+      m = { projekti, valitut, oletukset: (ol || [])[0] || null, maalit: maalit || [], savyt: (savyt || []).map(x => x.savy),
+            avoimet: avoimet || [], pkId: null, muutettu: false, tallennetaan: false };
+      if (!m.avoimet.length) {
+        if (!valitut.length) { piirraLappu(); nayta("varo", "Valitse ensin maalatut kappaleet."); return; }
+        uusiPoytakirja();
+      } else piirraValinta();
+    } catch (e) {
+      piirraLappu(); nayta("virhe", "Pöytäkirjaa ei saatu auki: " + e.message);
+    }
+  }
+
+  function paluuLappuun() {
+    if (m && m.muutettu) {
+      kysy("Tallentamattomia muutoksia", "Poistutaanko tallentamatta? Merkinnät säilyvät luonnoksena tällä puhelimella.",
+           "Poistu", "Jatka täyttöä").then(ok => { if (ok) { m = null; avaaLappu(lappu.qr); } });
+    } else { m = null; avaaLappu(lappu.qr); }
+  }
+
+  function piirraValinta() {
+    naytaNakyma("nMaalaus", { otsikko: "Maalauspöytäkirja", tiedot: tiedotRivi(), paluu: paluuLappuun });
+    const s = $("maalausSisalto"); s.innerHTML = "";
+    const kesken = m.avoimet.filter(p => !p.allekirjoitettu), valmiit = m.avoimet.filter(p => p.allekirjoitettu);
+    const kortti = (p, otsikko, onclick) => el("div", { class: "kortti", style: "cursor:pointer", onclick },
+      el("div", { style: "font-weight:700;font-size:18px" }, otsikko),
+      el("div", { class: "heikko" }, [paiva(p.pvm), `${p.kappaleita} kpl`, p.kalvot_mitattu ? p.mittauskuva : "ei kalvonpaksuuksia", p.savy].filter(Boolean).join("  ·  ")));
+    if (kesken.length) {
+      s.append(el("h2", {}, "Keskeneräiset pöytäkirjasi tässä projektissa:"));
+      kesken.forEach(p => s.append(kortti(p, `📋 Jatka pöytäkirjaa #${p.id}` + (p.korjauksia > 0 ? "  (korjattu)" : ""), () => avaaPoytakirja(p))));
+    }
+    s.append(el("button", { class: "toissij", disabled: !m.valitut.length, onclick: () => uusiPoytakirja() },
+      m.valitut.length ? `➕ Uusi pöytäkirja (${m.valitut.length} kpl)` : "Uusi pöytäkirja: valitse ensin kappaleet lapulta"));
+    if (valmiit.length) {
+      s.append(el("h2", { style: "margin-top:18px" }, "Allekirjoitetut (30 pv) – korjattavissa:"));
+      valmiit.forEach(p => s.append(kortti(p, `✏ Korjaa pöytäkirjaa #${p.id}`, async () => {
+        if (await kysy(`Korjaa pöytäkirjaa #${p.id}`, `Pöytäkirja on allekirjoitettu ${paiva(p.allekirjoitettu)}.\n\nKun tallennat korjauksen, allekirjoitus poistuu ja korjaus kirjataan pöytäkirjaan. Allekirjoita pöytäkirja korjauksen jälkeen uudelleen.`, "Korjaa"))
+          avaaPoytakirja(p);
+      })));
+    }
+  }
+
+  const tiedotRivi = () => `TYÖNO ${(lappu.projekti && lappu.projekti.tyonro) || lappu.qr.tyonro || lappu.qr.projekti}` +
+    `  ·  ${(m.oletukset && m.oletukset.kohde) || ""}` + (m.kappaleLista ? `  ·  ${m.kappaleLista.length} kpl` : "");
+
+  function uusiPoytakirja() {
+    const o = m.oletukset || {};
+    Object.assign(m, {
+      pkId: null, kappaleLista: m.valitut.slice(), kalvot: true, allekirjoitettuAiemmin: null,
+      f: { mittauskuva: "Palkki", puhtausaste: o.puhtausaste || "Sa 2½", savy: o.savy || "", pohjamaali: o.pohjamaali || "",
+           pohjamaaliLot: "", pintamaali: o.pintamaali || "", pintamaaliLot: "", pinnanLampo: "", hallinLampo: "", kosteus: "" },
+      vaatimus: o.vaatimus_um ?? null, lukemat: {}, muutettu: false
+    });
+    palautaLuonnos();
+    piirraLomake();
+  }
+
+  async function avaaPoytakirja(p) {
+    lataus();
+    try {
+      const omat = await rpc("mobiili_maalauspoytakirjan_kappaleet", { p_poytakirja: p.id }) || [];
+      const lista = omat.concat(m.valitut.filter(k => !omat.some(o => o.kappale_id === k.kappale_id)));
+      const mitat = await rpc("mobiili_maalausmittaukset", { p_poytakirja: p.id, p_kappaleet: lista.map(k => k.kappale_id) }) || [];
+      const lukemat = {};
+      mitat.forEach(x => [x.arvo1, x.arvo2, x.arvo3, x.arvo4].forEach((a, i) => { if (a != null) lukemat[`${x.kappale_id}:${x.mittauspiste}:${i}`] = teksti(a); }));
+      Object.assign(m, {
+        pkId: p.id, kappaleLista: lista, kalvot: p.kalvot_mitattu !== false, allekirjoitettuAiemmin: p.allekirjoitettu || null,
+        f: { mittauskuva: Object.keys(lukemat).some(a => +a.split(":")[1] > 2) ? "Ristikko" : (p.mittauskuva || "Palkki"),
+             puhtausaste: p.puhtausaste || "Sa 2½", savy: p.savy || "", pohjamaali: p.pohjamaali || "", pohjamaaliLot: p.pohjamaali_lot || "",
+             pintamaali: p.pintakerros1 || "", pintamaaliLot: p.pintakerros1_lot || "",
+             pinnanLampo: teksti(p.pinnan_lampo_c), hallinLampo: teksti(p.hallin_lampo_c), kosteus: teksti(p.suhteellinen_kosteus) },
+        vaatimus: p.vaatimus_um ?? (m.oletukset && m.oletukset.vaatimus_um) ?? null, lukemat, muutettu: false
+      });
+      palautaLuonnos();
+      piirraLomake();
+    } catch (e) { piirraValinta(); nayta("virhe", "Avaus ei onnistunut: " + e.message); }
+  }
+
+  // ── Luonnos: merkinnät säilyvät puhelimessa, vaikka Safari lataisi sivun uudelleen ──
+  const luonnosAvain = () => `luonnos_${m.projekti}_${m.pkId ?? "uusi"}`;
+  function tallennaLuonnos() {
+    if (!m || !m.f) return;
+    muisti.kirjoita(luonnosAvain(), JSON.stringify({ f: m.f, lukemat: m.lukemat, kalvot: m.kalvot,
+      kappaleet: m.kappaleLista.map(k => k.kappale_id), aika: Date.now() }));
+  }
+  function palautaLuonnos() {
+    let l = null;
+    try { l = JSON.parse(muisti.lue(luonnosAvain()) || "null"); } catch {}
+    if (!l || Date.now() - l.aika > 7 * 864e5) return;
+    if (m.pkId == null) {
+      // Uusi pöytäkirja: luonnos vain samoille kappaleille
+      const nyt = m.kappaleLista.map(k => k.kappale_id).sort().join(",");
+      if (l.kappaleet.slice().sort().join(",") !== nyt) return;
+    }
+    Object.assign(m.f, l.f); m.lukemat = l.lukemat || {}; m.kalvot = l.kalvot !== false; m.muutettu = true;
+    toast("Palautettiin tallentamattomat merkinnät.");
+  }
+  const poistaLuonnos = () => muisti.kirjoita(luonnosAvain(), "");
+
+  function laske() {
+    const n = MITTAUSKUVAT[m.f.mittauskuva] || 2;
+    const t = luku(m.f.hallinLampo), rh = luku(m.f.kosteus), pinta = luku(m.f.pinnanLampo);
+    const kaste = (t != null && !isNaN(t) && rh != null && !isNaN(rh)) ? kastepiste(t, rh) : null;
+    const olosuhteet = (kaste != null && pinta != null && !isNaN(pinta)) ? pinta >= kaste + 3 : null;
+    const virheellisia = Object.values(m.lukemat).filter(v => !lukuOk(v)).length +
+      ["pinnanLampo", "hallinLampo", "kosteus"].filter(k => !lukuOk(m.f[k])).length;
+    const mitattuja = m.kappaleLista.filter(k => Object.entries(m.lukemat).some(([a, v]) => a.startsWith(k.kappale_id + ":") && luku(v) != null && !isNaN(luku(v)))).length;
+    return { n, kaste, pinta, olosuhteet, virheellisia, mitattuja };
+  }
+
+  function muutos() { m.muutettu = true; tallennaLuonnos(); paivitaTilat(); }
+
+  function piirraLomake() {
+    const tallennaNappi = el("button", { id: "btnTallenna", onclick: () => tallenna(false) }, "💾 Tallenna");
+    const allekirjoitaNappi = el("button", { id: "btnAllekirjoita", class: "vihrea", onclick: () => allekirjoita() }, "✍ Allekirjoita");
+    naytaNakyma("nMaalaus", { otsikko: "Maalauspöytäkirja" + (m.pkId ? `  #${m.pkId}` : "  (uusi)"), tiedot: tiedotRivi(),
+      paluu: paluuLappuun, alapalkki: [tallennaNappi, allekirjoitaNappi] });
+    const s = $("maalausSisalto"); s.innerHTML = "";
+    if (m.allekirjoitettuAiemmin) s.append(el("div", { class: "ilmoitus varo" },
+      `✏ Korjaat ${paiva(m.allekirjoitettuAiemmin)} allekirjoitettua pöytäkirjaa. Tallennus poistaa allekirjoituksen – allekirjoita korjauksen jälkeen uudelleen.`));
+
+    const kentta = (otsikko, avain, { numero = false, lista = null } = {}) => {
+      const id = "k_" + avain;
+      const i = el("input", { id, type: "text", value: m.f[avain] || "", autocomplete: "off",
+        ...(numero ? { inputmode: "decimal" } : {}), ...(lista ? { list: "dl_" + avain } : {}) });
+      i.oninput = () => { m.f[avain] = i.value; if (numero) i.classList.toggle("virhe", !lukuOk(i.value)); muutos(); };
+      if (numero) i.classList.toggle("virhe", !lukuOk(i.value));
+      const osat = [el("label", { for: id }, otsikko), i];
+      if (lista && lista.length) osat.push(el("datalist", { id: "dl_" + avain }, lista.map(x => el("option", { value: x }))));
+      return el("div", {}, osat);
+    };
+    const sirut = (vaihtoehdot, avain, nimi = x => x) => {
+      const d = el("div", { class: "sirut" });
+      const piirra = () => { d.innerHTML = ""; vaihtoehdot.forEach(v => d.append(el("button", { class: m.f[avain] === v ? "valittu" : "",
+        onclick: () => { m.f[avain] = v; piirra(); muutos(); if (avain === "mittauskuva") piirraMittaukset(); } }, nimi(v)))); };
+      piirra(); return d;
+    };
+    const pohjamaalit = m.maalit.filter(x => x.laji !== "Pintamaali").map(x => x.kauppanimi);
+    const pintamaalit = m.maalit.filter(x => x.laji !== "Pohjamaali").map(x => x.kauppanimi);
+
+    s.append(el("div", { class: "kortti" },
+      el("h2", {}, "Esikäsittely ja maalit"),
+      el("label", {}, "Mittauskuva"), sirut(Object.keys(MITTAUSKUVAT), "mittauskuva", x => `${x} (${MITTAUSKUVAT[x]} p.)`),
+      el("label", {}, "Puhtausaste"), sirut(PUHTAUSASTEET, "puhtausaste"),
+      kentta("Sävy", "savy", { lista: m.savyt }),
+      el("div", { class: "kaksi" }, kentta("Pohjamaali", "pohjamaali", { lista: pohjamaalit }), kentta("Erä / LOT", "pohjamaaliLot")),
+      el("div", { class: "kaksi" }, kentta("Pintamaali", "pintamaali", { lista: pintamaalit }), kentta("Erä / LOT", "pintamaaliLot"))));
+
+    s.append(el("div", { class: "kortti" },
+      el("h2", {}, "Olosuhteet"),
+      el("div", { class: "kolme" }, kentta("Pinta °C", "pinnanLampo", { numero: true }), kentta("Halli °C", "hallinLampo", { numero: true }),
+        kentta("Kosteus RH %", "kosteus", { numero: true })),
+      el("div", { id: "olosuhteet", style: "margin-top:10px;font-weight:600" })));
+
+    const kalvo = el("input", { type: "checkbox", checked: m.kalvot });
+    kalvo.onchange = () => { m.kalvot = kalvo.checked; muutos(); piirraMittaukset(); };
+    s.append(el("label", { class: "kortti valinta", style: "margin:0 0 12px" }, kalvo,
+      el("div", {}, el("div", { style: "font-weight:700" }, "Kalvonpaksuudet mitattu"), el("div", { id: "kalvoTeksti", class: "heikko" }))));
+    s.append(el("div", { id: "mittaukset" }));
+    piirraMittaukset();
+  }
+
+  function piirraMittaukset() {
+    const { n } = laske();
+    const d = $("mittaukset"); d.innerHTML = "";
+    $("kalvoTeksti").textContent = m.kalvot ? `${n} mittauspistettä × 4 lukemaa` + (m.vaatimus != null ? `  ·  vaatimus ≥ ${m.vaatimus} µm` : "")
+                                            : "Ei mitattu – kappaleet kirjataan maalatuiksi ilman lukemia";
+    if (!m.kalvot) {
+      d.append(el("div", { class: "kortti" }, el("h2", {}, `Pöytäkirjan kappaleet (${m.kappaleLista.length} kpl)`),
+        m.kappaleLista.map(k => el("div", {}, [k.sijainti, k.tunnus, k.profiili].filter(Boolean).join("  ·  ")))));
+      paivitaTilat(); return;
+    }
+    for (const k of m.kappaleLista) {
+      const tulos = el("span", { class: "tulos", id: "tulos_" + k.kappale_id });
+      const kortti = el("div", { class: "kortti" },
+        el("div", { style: "display:flex;align-items:center;gap:6px" },
+          k.sijainti ? el("span", { class: "sij" }, k.sijainti) : null, el("span", { class: "tunnus" }, k.tunnus), tulos),
+        k.profiili ? el("div", { class: "pieni" }, k.profiili) : null);
+      for (let p = 1; p <= n; p++) {
+        const rivi = el("div", { class: "mittaus" }, el("b", {}, "P" + p));
+        for (let i = 0; i < 4; i++) {
+          const avain = `${k.kappale_id}:${p}:${i}`;
+          const inp = el("input", { inputmode: "decimal", placeholder: "µm", value: m.lukemat[avain] || "", "data-avain": avain, enterkeyhint: "next" });
+          inp.oninput = () => { if (inp.value) m.lukemat[avain] = inp.value; else delete m.lukemat[avain]; varitaLukema(inp); paivitaKappale(k); muutos(); };
+          inp.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); seuraava(inp); } };
+          varitaLukema(inp);
+          rivi.append(inp);
+        }
+        kortti.append(rivi);
+      }
+      d.append(kortti);
+      paivitaKappale(k);
+    }
+    paivitaTilat();
+  }
+  function seuraava(inp) {
+    const kaikki = [...document.querySelectorAll("#mittaukset input")];
+    const i = kaikki.indexOf(inp); if (i >= 0 && kaikki[i + 1]) kaikki[i + 1].focus(); else inp.blur();
+  }
+  function varitaLukema(inp) {
+    const v = luku(inp.value);
+    inp.classList.toggle("virhe", v !== null && isNaN(v));
+    inp.classList.toggle("alle", v != null && !isNaN(v) && m.vaatimus != null && v < m.vaatimus);
+  }
+  function paivitaKappale(k) {
+    const { n } = laske();
+    const arvot = [];
+    for (let p = 1; p <= n; p++) for (let i = 0; i < 4; i++) { const v = luku(m.lukemat[`${k.kappale_id}:${p}:${i}`]); if (v != null && !isNaN(v)) arvot.push(v); }
+    const t = $("tulos_" + k.kappale_id); if (!t) return;
+    if (!arvot.length) { t.textContent = ""; return; }
+    const min = Math.min(...arvot), ka = arvot.reduce((a, b) => a + b, 0) / arvot.length;
+    t.textContent = `min ${teksti(min)} · ka ${teksti(Math.round(ka * 10) / 10)} µm`;
+    t.className = "tulos " + (m.vaatimus != null && min < m.vaatimus ? "alle" : "ok");
+  }
+  function paivitaTilat() {
+    const l = laske();
+    const o = $("olosuhteet");
+    if (o) {
+      if (l.olosuhteet == null) { o.style.color = "var(--heikko)"; o.textContent = "Syötä pinnan ja hallin lämpö sekä kosteus – kastepiste lasketaan automaattisesti."; }
+      else if (l.olosuhteet) { o.style.color = "var(--ok)"; o.textContent = `✔ Kastepiste ${teksti(Math.round(l.kaste * 10) / 10)} °C – pinta ${teksti(Math.round((l.pinta - l.kaste) * 10) / 10)} °C yli kastepisteen. Olosuhteet OK.`; }
+      else { o.style.color = "var(--virhe)"; o.textContent = `✖ Kastepiste ${teksti(Math.round(l.kaste * 10) / 10)} °C – pinnan lämmön pitää olla vähintään 3 °C kastepisteen yläpuolella!`; }
+    }
+    const t = $("btnTallenna"), a = $("btnAllekirjoita");
+    if (t) t.disabled = m.tallennetaan || l.virheellisia > 0;
+    if (a) a.disabled = m.tallennetaan || l.virheellisia > 0 || (m.kalvot ? l.mitattuja === 0 : !m.kappaleLista.length);
+  }
+
+  async function tallennaTietokantaan() {
+    const l = laske();
+    const nro = s => { const v = luku(s); return v == null || isNaN(v) ? null : v; };
+    const mittaukset = [];
+    for (const k of m.kappaleLista) {
+      if (!m.kalvot) { mittaukset.push({ kappale_id: k.kappale_id, vain_kappale: true }); continue; }
+      const pisteet = [];
+      for (let p = 1; p <= l.n; p++) pisteet.push({ kappale_id: k.kappale_id, mittauspiste: p,
+        arvot: [0, 1, 2, 3].map(i => nro(m.lukemat[`${k.kappale_id}:${p}:${i}`])) });
+      if (pisteet.some(x => x.arvot.some(v => v != null))) mittaukset.push(...pisteet);
+    }
+    const f = m.f;
+    const id = await rpc("tallenna_maalauspoytakirja", {
+      p_id: m.pkId, p_projekti: m.projekti,
+      p_otsikko: { mittauskuva: f.mittauskuva, puhtausaste: f.puhtausaste, savy: f.savy.trim(),
+        pohjamaali: f.pohjamaali.trim(), pohjamaali_lot: f.pohjamaaliLot.trim(),
+        pintakerros1: f.pintamaali.trim(), pintakerros1_lot: f.pintamaaliLot.trim(),
+        pinnan_lampo_c: nro(f.pinnanLampo), hallin_lampo_c: nro(f.hallinLampo), suhteellinen_kosteus: nro(f.kosteus),
+        kastepiste_c: l.kaste != null ? Math.round(l.kaste * 10) / 10 : null, kalvot_mitattu: m.kalvot },
+      p_mittaukset: mittaukset
+    });
+    poistaLuonnos();
+    m.pkId = Number(id); m.muutettu = false; m.allekirjoitettuAiemmin = null;
+    $("otsikko").textContent = `Maalauspöytäkirja  #${m.pkId}`;
+    return { id: m.pkId, l };
+  }
+
+  async function tallenna() {
+    m.tallennetaan = true; paivitaTilat();
+    try {
+      const { id, l } = await tallennaTietokantaan();
+      toast(`✔ Tallennettu pöytäkirjaan #${id}` + (m.kalvot ? ` (${l.mitattuja} kpl mitattu)` : ` (${m.kappaleLista.length} kpl)`));
+      $("maalausSisalto").querySelector(".ilmoitus.varo")?.remove();
+    } catch (e) { nayta("virhe", "Ei tallentunut: " + e.message); }
+    m.tallennetaan = false; paivitaTilat();
+  }
+
+  async function allekirjoita() {
+    const l = laske();
+    const ok = await kysy("Allekirjoita pöytäkirja",
+      `Maalari: ${profiili.nimikirjaimet} – ${profiili.nimi}\n` +
+      (m.kalvot ? `Mitattuja kappaleita: ${l.mitattuja} / ${m.kappaleLista.length}\n` : `Kappaleita: ${m.kappaleLista.length} (kalvonpaksuutta ei mitattu)\n`) +
+      (l.olosuhteet === false ? "\n⚠ Olosuhteet eivät täytä vaatimusta (pinta < kastepiste + 3 °C).\n" : "") +
+      (l.olosuhteet == null ? "\n⚠ Olosuhteet (lämpötilat / kosteus) puuttuvat.\n" : "") +
+      "\nAllekirjoitetun pöytäkirjan voi tarvittaessa korjata 30 päivän ajan.", "Allekirjoita");
+    if (!ok) return;
+    m.tallennetaan = true; paivitaTilat();
+    try {
+      const { id } = await tallennaTietokantaan();
+      await rpc("allekirjoita_maalauspoytakirja", { p_id: id });
+      const viesti = `✔ Maalauspöytäkirja #${id} allekirjoitettu – kappaleet merkitty maalatuiksi`;
+      m = null; lappu.valitut.clear();
+      avaaLappu(lappu.qr, viesti);
+    } catch (e) {
+      m.tallennetaan = false; paivitaTilat();
+      nayta("virhe", "Ei onnistunut: " + e.message);
+    }
+  }
+
+  // Varoitus, jos sivu suljetaan kesken (luonnos säilyy silti puhelimessa)
+  window.addEventListener("beforeunload", e => { if (m && m.muutettu) { e.preventDefault(); e.returnValue = ""; } });
+  sb.auth.onAuthStateChange((tapahtuma) => { if (tapahtuma === "SIGNED_OUT") { profiili = null; } });
+
+  aloita();
+})();
+</script>
+</body>
+</html>
